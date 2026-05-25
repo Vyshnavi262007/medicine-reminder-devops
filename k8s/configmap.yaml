@@ -1,0 +1,28 @@
+# ============================================
+# MediCare AI - ConfigMap & Secrets
+# ============================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: medicare-config
+  namespace: medicare-ai
+data:
+  DB_TYPE: "mysql"
+  MYSQL_HOST: "mysql-service"
+  MYSQL_PORT: "3306"
+  MYSQL_DB: "medicine_reminder"
+  FLASK_ENV: "production"
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: medicare-secrets
+  namespace: medicare-ai
+type: Opaque
+stringData:
+  SECRET_KEY: "med-reminder-secret-key-2024"
+  JWT_SECRET_KEY: "jwt-secret-key-2024"
+  MYSQL_USER: "medicare"
+  MYSQL_PASSWORD: "medicare123"
+  MYSQL_ROOT_PASSWORD: "root123"

@@ -1,0 +1,96 @@
+# ============================================
+# MediCare AI - Docker Compose
+# Full-stack orchestration
+# ============================================
+
+version: '3.8'
+
+services:
+  # ─── MySQL Database ───────────────────────
+  mysql:
+    image: mysql:8.0
+    container_name: medicare-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123}
+      MYSQL_DATABASE: ${MYSQL_DB:-medicine_reminder}
+      MYSQL_USER: ${MYSQL_USER:-medicare}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-medicare123}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - medicare-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Flask Backend API ────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: medicare-backend
+    restart: unless-stopped
+    environment:
+      - SECRET_KEY=${SECRET_KEY:-med-reminder-secret-key-2024}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-jwt-secret-key-2024}
+      - DB_TYPE=mysql
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USER=${MYSQL_USER:-medicare}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-medicare123}
+      - MYSQL_DB=${MYSQL_DB:-medicine_reminder}
+    ports:
+      - "5000:5000"
+    volumes:
+      - backend_uploads:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - medicare-network
+
+  # ─── React Frontend ───────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: medicare-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - medicare-network
+
+  # ─── Nginx Reverse Proxy ──────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: medicare-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - medicare-network
+
+# ─── Volumes ──────────────────────────────
+volumes:
+  mysql_data:
+    driver: local
+  backend_uploads:
+    driver: local
+
+# ─── Networks ─────────────────────────────
+networks:
+  medicare-network:
+    driver: bridge

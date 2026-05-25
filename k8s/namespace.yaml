@@ -1,0 +1,10 @@
+# ============================================
+# MediCare AI - Kubernetes Namespace
+# ============================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: medicare-ai
+  labels:
+    app: medicare-ai
+    environment: production
